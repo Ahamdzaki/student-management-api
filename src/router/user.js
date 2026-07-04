@@ -59,10 +59,12 @@ router.post("/users/logoutAll", auth, async (req, res) => {
 });
 
 router.get("/users/me", auth, async (req, res) => {
+  
   res.status(200).send(req.user);
 });
 
 router.patch("/users/me", auth, async (req, res) => {
+
   const updates = Object.keys(req.body);
   const allowedUpdates = ["name", "email", "password"];
   const isValidOperation = updates.every((update) =>

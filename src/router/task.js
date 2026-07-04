@@ -21,10 +21,29 @@ router.post("/tasks",auth, async (req, res) => {
 });
 
 router.get("/tasks",auth, async (req, res) => {
+
+  const match = {};
+  if(req.query.completed) {
+    match.completed = req.query.completed === "true"
+  }
+
+  //filter by description
+  if(req.query.description){
+    match.description = {
+      $regex: req.query.description,
+      $options: "i"
+    }
+  }
   try {
     // const tasks = await Task.find({});
     // const tasks = await Task.find({owner: req.user._id});
-     await req.user.populate("tasks");
+
+    //“Take the logged-in user and bring all of their tasks from the database.”
+    //  await req.user.populate("tasks");
+     await req.user.populate({
+      path:"tasks",
+      match
+    });
     res.status(200).send(req.user.tasks);
   } catch (e) {
     res.status(500).send({
@@ -34,7 +53,7 @@ router.get("/tasks",auth, async (req, res) => {
 });
 
 router.get("/tasks/:id",auth, async (req, res) => {
-  console.log(req.user._id);
+
   try {
     // const task = await Task.findById(req.params.id);
     const task = await Task.findOne({_id: req.params.id, owner: req.user._id});
@@ -67,6 +86,7 @@ router.patch("/tasks/:id",auth, async (req, res) => {
   try {
     // const task = await Task.findById(req.params.id);
     const task = await Task.findOne({_id: req.params.id, owner: req.user._id});
+    console.log(task);
 
     if (!task) {
       return res.status(404).send({
