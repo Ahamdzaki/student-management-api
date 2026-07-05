@@ -1,6 +1,8 @@
 import express from "express";
 import { User } from "../model/student.js";
 import { auth } from "../middleware/auth.js";
+import multer from "multer";
+import sharp from "sharp";
 
 export const router = new express.Router();
 
@@ -59,12 +61,10 @@ router.post("/users/logoutAll", auth, async (req, res) => {
 });
 
 router.get("/users/me", auth, async (req, res) => {
-  
   res.status(200).send(req.user);
 });
 
 router.patch("/users/me", auth, async (req, res) => {
-
   const updates = Object.keys(req.body);
   const allowedUpdates = ["name", "email", "password"];
   const isValidOperation = updates.every((update) =>
@@ -101,6 +101,56 @@ router.delete("/users/me", auth, async (req, res) => {
   }
 });
 
+const upload = multer({
+  limits: {
+    fileSize: 1000000,
+  },
+  fileFilter(req, file, cb) {
+    if (!file.originalname.match(/\.(jpg|jpeg|png)$/)) {
+      return cb(new Error("Please upload an image file (jpg, jpeg, png)"));
+    }
+    cb(undefined, true);
+  },
+});
+
+router.post("/users/me/avatar",auth,upload.single("avatar"),async (req, res) => {
+    try {
+      const buffer = await sharp(req.file.buffer).resize({ width: 250, height: 250 }).png().toBuffer();
+      req.user.avatar = buffer;
+
+      await req.user.save();
+      res.status(200).send("File uploaded successfully");
+    } catch (e) {
+      res.status(500).send({ error: e.message });
+    }
+  },
+  (error, req, res, next) => {
+    res.status(400).send({ error: error.message });
+  },
+);
+
+router.delete("/users/me/avatar", auth, async (req, res) => {
+  try {
+    req.user.avatar = undefined;
+    await req.user.save();
+    res.status(200).send("avatar deleted successfully");
+  } catch (e) {
+    res.status(500).send({ error: e.message });
+  }
+});
+
+router.get("/users/:id/avatar", async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user || !user.avatar) {
+      throw new Error();
+    }
+    res.set("Content-Type", "image/png");
+    res.send(user.avatar);
+  } catch (e) {
+    res.status(404).send({ error: "User or avatar not found" });
+  }
+});
 // router.get("/users/me",auth, async (req, res) => {
 //   res.status(200).send(req.user);
 //   // try {
