@@ -62,9 +62,7 @@ userSchema.methods.toJSON = function () {
 
 userSchema.methods.generateAuthToken = async function () {
   const user = this;
-  const token = await jwt.sign({ _id: user._id.toString() }, "amil", {
-    expiresIn: "1d",
-  });
+  const token = await jwt.sign({ _id: user._id.toString() }, "amil", {expiresIn: "1d",});
   user.tokens = user.tokens.concat({ token });
   await user.save();
   return token;
@@ -93,10 +91,7 @@ userSchema.pre("save", async function (next) {
   }
 });
 
-userSchema.pre(
-  "deleteOne",
-  { document: true, query: false },
-  async function (next) {
+userSchema.pre("deleteOne",{ document: true, query: false },async function (next) {
     const user = this;
     await Task.deleteMany({ owner: user._id });
   },

@@ -3,6 +3,8 @@ import { User } from "../model/student.js";
 import { auth } from "../middleware/auth.js";
 import multer from "multer";
 import sharp from "sharp";
+import { sendWelcomeEmail } from "../emails/account.js";
+import { sendCancelationEmail } from "../emails/account.js";
 
 export const router = new express.Router();
 
@@ -10,6 +12,7 @@ router.post("/users", async (req, res) => {
   const user = new User(req.body);
   try {
     await user.save();
+    sendWelcomeEmail(user.email, user.name);
     const token = await user.generateAuthToken();
     res.status(201).send({ user, token });
   } catch (e) {
@@ -93,6 +96,7 @@ router.delete("/users/me", auth, async (req, res) => {
   try {
     // Use deleteOne() instead of remove()
     await req.user.deleteOne();
+    sendCancelationEmail(req.user.email, req.user.name);
     res.status(200).send(req.user);
   } catch (e) {
     res.status(500).send({
@@ -115,7 +119,7 @@ const upload = multer({
 
 router.post("/users/me/avatar",auth,upload.single("avatar"),async (req, res) => {
     try {
-      const buffer = await sharp(req.file.buffer).resize({ width: 250, height: 250 }).png().toBuffer();
+      const buffer = await sharp(req.file.buffer).resize({ width: 450, height: 450 }).png().toBuffer();
       req.user.avatar = buffer;
 
       await req.user.save();
@@ -151,6 +155,8 @@ router.get("/users/:id/avatar", async (req, res) => {
     res.status(404).send({ error: "User or avatar not found" });
   }
 });
+
+
 // router.get("/users/me",auth, async (req, res) => {
 //   res.status(200).send(req.user);
 //   // try {
