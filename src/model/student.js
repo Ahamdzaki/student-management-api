@@ -62,7 +62,7 @@ userSchema.methods.toJSON = function () {
 
 userSchema.methods.generateAuthToken = async function () {
   const user = this;
-  const token = await jwt.sign({ _id: user._id.toString() }, "amil", {expiresIn: "1d",});
+  const token = await jwt.sign({ _id: user._id.toString() }, process.env.JWT_SECRET, {expiresIn: "1d",});
   user.tokens = user.tokens.concat({ token });
   await user.save();
   return token;

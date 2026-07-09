@@ -6,7 +6,7 @@ import { User } from "./model/student.js";
 import express from "express";
 import multer from "multer";
 const app = express();
-const port = process.env.PORT || 3000;
+const port = process.env.PORT;
 
 app.use(express.json());
 
